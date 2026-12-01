@@ -22,4 +22,4 @@ The kit that starts every new Claude Code project with the method already in pla
 - **Changes arrive two ways:** `kit_sync.py push` from a project commits here automatically; a seeded-file improvement is edited into `template/` by hand in a session opened here.
 - **Test before committing a template or script change:** seed a throwaway project into the scratchpad (`--parent <scratchpad>`), fill its markers, and confirm `check_docs.py`, `kit_sync.py status` and the test suite all pass in it.
 - **Git:** Claude owns it — stage named paths, commit from a message file, push in the same turn (`template/kb/git-discipline.md`).
-- **The Outbox page:** after changing `README.md`, re-render with `pandoc README.md -s --metadata title="Starter Kit" -o Outbox/Starter_Kit.html` and commit both.
+- **The Outbox page:** after changing `README.md`, re-render with `pandoc README.md -s --eol=lf --metadata title="Starter Kit" -o Outbox/Starter_Kit.html` and commit both.
