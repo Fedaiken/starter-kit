@@ -23,8 +23,10 @@ THE CHECKS
 ----------
 1. BUDGET. Every tracked `.md`/`.html` outside `exempt_dirs` must match exactly
    one row in `doc_budgets.yaml` and weigh no more than its `budget`. Size is
-   the CRLF-normalised byte count, so the verdict does not flap between "just
-   written with LF" and "just checked out". A file with less than 5% headroom
+   the file's bytes on disk: `.gitattributes` checks every text file out LF on
+   every OS, so a written file and a checked-out one are the same bytes (the
+   kit counted every line end as CRLF until 2026-12-01, as autocrlf then wrote
+   it). A file with less than 5% headroom
    is named, non-fatally. Budgets only go down: each row's ceiling is the
    minimum it has held in any committed revision of the YAML, so raising one
    to silence a failure stays red until it is lowered again.
@@ -275,9 +277,14 @@ def strict_load(text: str, line_offset: int = 0) -> object:
 
 
 def measured_size(text: str) -> int:
-    """Bytes as the file checks out under autocrlf: every line ending CRLF."""
-    normalised = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n")
-    return len(normalised.encode("utf-8"))
+    """The bytes `text` takes written as UTF-8 with its line ends as they stand:
+    a document's size on disk once written LF (check 1)."""
+    return len(text.encode("utf-8"))
+
+
+def disk_size(path: Path) -> int:
+    """A document's weight for its budget: its bytes on disk (check 1)."""
+    return path.stat().st_size
 
 
 def git(*args: str) -> str:
@@ -323,7 +330,7 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
 
 def read_frontmatter(text: str) -> tuple[dict | None, str | None]:
     """(block as dict, error). (None, None) when there is no block at all."""
-    lines = text.replace("\r\n", "\n").split("\n")
+    lines = text.split("\n")
     if not lines or lines[0].strip() != "---":
         return None, None
     for i in range(1, len(lines)):
@@ -492,7 +499,7 @@ def check_budgets(files: list[str], budgets: dict, report: bool, floors: bool = 
         entry = matched[0]
         if entry.get("generated"):
             continue
-        size = measured_size((ROOT / rel).read_text(encoding="utf-8"))
+        size = disk_size(ROOT / rel)
         rows.append((rel, size, entry["budget"], entry["tier"]))
         if size > entry["budget"]:
             failures.append(f"{rel}: {size:,} b vs budget {entry['budget']:,} b, over by {size - entry['budget']:,} b (tier {entry['tier']}).\n      {entry['rule']}")
@@ -783,7 +790,7 @@ def check_kb_rows(found, only: list[str]) -> tuple[list[str], dict[str, str]]:
     The save renders it, so it is a note, not a problem. Another entry's
     frontmatter, and the order of rows, are the whole index's, checked at the save."""
     index = ROOT / KB_INDEX
-    current = set(index.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")) if index.exists() else set()
+    current = set(index.read_text(encoding="utf-8").split("\n")) if index.exists() else set()
     problems: list[str] = []
     pending: dict[str, str] = {}
     for path, meta, err in found:
@@ -810,7 +817,7 @@ def check_kb(write: bool, only: list[str] | None = None, as_rendered: bool = Fal
         return problems, {}
     rendered = render_kb(found)
     index = ROOT / KB_INDEX
-    current = index.read_text(encoding="utf-8").replace("\r\n", "\n") if index.exists() else None
+    current = index.read_text(encoding="utf-8") if index.exists() else None
     if current == rendered:
         return [], {}
     if write:
@@ -853,7 +860,7 @@ def find_search_citations(rel: str, text: str) -> list[str]:
     A match lying wholly inside one backticked span is a mention and passes."""
     failures: list[str] = []
     fenced = False
-    for n, line in enumerate(text.replace("\r\n", "\n").split("\n"), start=1):
+    for n, line in enumerate(text.split("\n"), start=1):
         if line.lstrip().startswith("```"):
             fenced = not fenced
             continue
@@ -943,7 +950,7 @@ def check_intake_text(text: str) -> list[str]:
     failures: list[str] = []
     checked = 0
     header: list[str] | None = None
-    for line in text.replace("\r\n", "\n").split("\n"):
+    for line in text.split("\n"):
         if not line.lstrip().startswith("|"):
             header = None
             continue
@@ -1038,7 +1045,7 @@ def check_itinerary_text(rel: str, text: str) -> tuple[list[str], list[str], lis
     failures: list[str] = []
     notes: list[str] = []
     booked: list[tuple[int, str]] = []
-    lines = text.replace("\r\n", "\n").split("\n")
+    lines = text.split("\n")
     days: list[tuple[int, int, int]] = []  # (heading line, first line, last line), 1-based inclusive
     start = None
     for n, line in enumerate(lines, start=1):
@@ -1093,7 +1100,7 @@ def check_itinerary_text(rel: str, text: str) -> tuple[list[str], list[str], lis
 def check_record_text(rel: str, text: str) -> list[str]:
     """A record holds booked facts only: no `Plan` Status row, no `Plan (not booked)`."""
     failures: list[str] = []
-    lines = text.replace("\r\n", "\n").split("\n")
+    lines = text.split("\n")
     for n, line in enumerate(lines, start=1):
         if "Plan (not booked)" in line:
             failures.append(f"{rel}:{n}: `Plan (not booked)` in the record; a plan line goes to itinerary.md.")
@@ -1106,7 +1113,7 @@ def check_record_text(rel: str, text: str) -> list[str]:
 
 
 def record_sections(text: str) -> set[str]:
-    return {ln[3:].strip() for ln in text.replace("\r\n", "\n").split("\n") if ln.startswith("## ")}
+    return {ln[3:].strip() for ln in text.split("\n") if ln.startswith("## ")}
 
 
 def check_booked_sections(itin_rel: str, booked: list[tuple[int, str]], record_rel: str, record_text: str | None) -> list[str]:
@@ -1125,7 +1132,7 @@ def check_quotes_text(rel: str, text: str) -> list[str]:
     """A line quoting 3+ words carries a speaker or a source (`QUOTE_TAGS`). Fenced code is skipped."""
     failures: list[str] = []
     fenced = False
-    for n, line in enumerate(text.replace("\r\n", "\n").split("\n"), start=1):
+    for n, line in enumerate(text.split("\n"), start=1):
         if line.lstrip().startswith("```"):
             fenced = not fenced
             continue
@@ -1142,7 +1149,7 @@ def check_trip_log_text(text: str) -> list[str]:
     """Each Next deadline cell is one deadline: at most `TRIP_LOG_DEADLINE_CAP` characters."""
     failures: list[str] = []
     checked = 0
-    for n, header, cells in _tables(text.replace("\r\n", "\n").split("\n")):
+    for n, header, cells in _tables(text.split("\n")):
         if "Next deadline" not in header:
             continue
         checked += 1
@@ -1180,7 +1187,7 @@ def check_route_text(rel: str, text: str) -> list[str]:
     if "## Google Maps" not in text or not links:
         return [f"{rel}: a walk's route file has a `## Google Maps` section with its google.com/maps/dir links; the calendar copies them from here."]
     stops: set[tuple[str, str]] = set()
-    for _, header, cells in _tables(text.replace("\r\n", "\n").split("\n")):
+    for _, header, cells in _tables(text.split("\n")):
         if "Address" in header and len(cells) == len(header):
             stops |= _place_key(cells[header.index("Address")])
     failures, reached = [], set()

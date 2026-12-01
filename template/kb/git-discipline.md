@@ -42,7 +42,7 @@ The owner does not run git. Claude does, every time, without being asked — and
 
 ## Line endings
 
-`.gitattributes` normalizes text to LF in the index and declares PDFs, Office files, and images binary, so git never rewrites a signed PDF. On Windows `core.autocrlf` is on and the "LF will be replaced by CRLF" warnings are noise. The document gate measures bytes as checked out with CRLF endings on every OS, so its verdict is the same everywhere.
+Every text file is LF, in the index and on disk, on every OS. `.gitattributes` says `* text=auto eol=lf`, which overrides `core.autocrlf` (on by default in Git for Windows). It declares PDFs, Office files and images binary, so git never rewrites a signed PDF. A file that must keep CRLF bytes is declared `eol=crlf` there, with its reason. Python writes CRLF on Windows unless told otherwise, so a script writing a tracked file passes `newline="\n"`. `tests/test_line_endings.py` names any tracked file CRLF on disk. The document gate weighs bytes on disk, so its verdict is the same everywhere.
 
 ## The gate decides a commit by its exit code
 

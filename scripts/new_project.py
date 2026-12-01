@@ -345,7 +345,7 @@ def cmd_seed(args) -> int:
 
     main_settings, local_settings = settings(prof)
     (target / ".claude").mkdir(exist_ok=True)
-    (target / ".claude" / "settings.json").write_text(json.dumps(main_settings, indent=2) + "\n", encoding="utf-8")
+    (target / ".claude" / "settings.json").write_text(json.dumps(main_settings, indent=2) + "\n", encoding="utf-8", newline="\n")
     if local_settings:
         (target / ".claude" / "settings.local.json").write_text(json.dumps(local_settings, indent=2) + "\n", encoding="utf-8")
 

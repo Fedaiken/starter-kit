@@ -54,6 +54,7 @@ tests/test_fetch_page.py
 tests/test_check_docs_only.py
 tests/test_context_meter.py
 tests/test_lane_budget.py
+tests/test_line_endings.py
 
 # The method
 kb/cardinal-rule-solve-through-structure.md

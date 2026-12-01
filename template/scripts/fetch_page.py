@@ -440,10 +440,12 @@ def main(argv: Sequence[str], load: Callable[[str, float], Loaded] = load_page,
         print(f"BLOCKED {args.url}: {why} -- nothing saved")
         return 1
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(page.html, encoding="utf-8")
+    # LF on every OS: the out path may be a tracked folder (Inbox/), and
+    # .gitattributes keeps every tracked text file LF on disk.
+    args.out.write_text(page.html, encoding="utf-8", newline="\n")
     text = _squash([page.rendered])
     txt = args.out.with_suffix(".txt")
-    txt.write_text(f"{page_title(page.html)}\n{page.final_url}\n\n{text}\n", encoding="utf-8")
+    txt.write_text(f"{page_title(page.html)}\n{page.final_url}\n\n{text}\n", encoding="utf-8", newline="\n")
     print(f"saved {args.out.as_posix()}: HTTP {page.status}, {len(page.html)} characters of HTML, "
           f"{len(text)} shown (in {txt.name}), from {page.final_url}")
     return 0

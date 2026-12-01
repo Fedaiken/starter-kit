@@ -253,7 +253,7 @@ def empty() -> Ledger:
 def parse(text: str) -> tuple:
     """(the ledger in `text`, what is wrong with it: empty when sound)."""
     problems = []
-    lines = text.replace("\r\n", "\n").split("\n")
+    lines = text.split("\n")
     next_id, digest, section = None, None, None
     opened = []
     closed = []
@@ -292,7 +292,7 @@ def parse(text: str) -> tuple:
             problems.append(f"{e.id} is not below `next id: B{next_id}`")
     if digest is not None and digest != ledger.digest():
         problems.append("its digest does not match its entries -- edited by hand, not by scripts/backlog.py")
-    elif not problems and text.replace("\r\n", "\n") != ledger.render():
+    elif not problems and text != ledger.render():
         problems.append("it holds text scripts/backlog.py does not write -- edited by hand")
     return ledger, problems
 
@@ -325,7 +325,7 @@ def bullets_from_log(text: str) -> list:
     ruling sits under that ruling). An indented line under a bullet continues it."""
     seen, counting, continues = False, False, False
     bullets = []
-    for n, line in enumerate(text.replace("\r\n", "\n").split("\n"), 1):
+    for n, line in enumerate(text.split("\n"), 1):
         if line.startswith("## "):
             if line.strip() == LOGGED:
                 seen, counting = True, True

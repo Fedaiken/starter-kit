@@ -97,7 +97,7 @@ def test_the_budget_holds_25_entries_at_the_cap_beside_five_closings():
         ledger.open.append(e)
     ledger.next_id = 1025
     ledger.closed = ["c" * (bl.CLOSED_CAP - 2)] * bl.CLOSED_KEPT
-    rendered = ledger.render().replace("\n", "\r\n")   # as a Windows checkout measures it
+    rendered = ledger.render()   # measured as the gate does: bytes on disk, LF
     assert bl.size(rendered) <= 8000
 
 

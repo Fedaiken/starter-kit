@@ -8,8 +8,8 @@
 #     someone deciding its tier and budget here — that is the clause that stops
 #     the next unbounded tracker from being created. An exact `path:` beats a
 #     `glob:` that also matches.
-#   * Budgets are ceilings in bytes, measured as the file checks out under
-#     autocrlf (every line ending CRLF). Budgets ONLY EVER GO DOWN: the gate
+#   * Budgets are ceilings in bytes, measured on disk, where every text file
+#     is LF (.gitattributes). Budgets ONLY EVER GO DOWN: the gate
 #     takes each entry's floor from every past revision of this file, so
 #     committing a raise does not settle it. Lowering re-floors.
 #   * `generated: true` means the file is rendered by `scripts/check_docs.py`

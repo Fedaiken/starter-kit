@@ -1,0 +1,13 @@
+# The kit's own files are LF in the index and LF on disk, on every OS and
+# whatever core.autocrlf says, as in every project it seeds. template/ carries
+# its own .gitattributes, the one a new project gets; it says the same and
+# governs template/ here too.
+* text=auto eol=lf
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.heic binary
+*.zip binary

@@ -1,7 +1,10 @@
-# Normalize line endings in the index to LF; checkout follows the platform.
-# Mirrors the sibling projects. Binary records are declared so git never
-# rewrites a lease PDF or a scan.
-* text=auto
+# Every text file is LF in the index and LF on disk, on every OS and whatever
+# core.autocrlf says (on by default in Git for Windows): the document gate
+# weighs a file by its bytes on disk, so a written file and a checked-out one
+# must be the same bytes (tests/test_line_endings.py holds it). A file that
+# must keep CRLF bytes is declared `eol=crlf` below, with its reason. Binary
+# records are declared so git never rewrites a lease PDF or a scan.
+* text=auto eol=lf
 *.pdf binary
 *.docx binary
 *.xlsx binary
